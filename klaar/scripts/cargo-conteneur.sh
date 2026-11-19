@@ -33,7 +33,9 @@ docker info >/dev/null 2>&1 || DOCKER=(sudo -n docker)
 
 if ! "${DOCKER[@]}" image inspect "$IMAGE" >/dev/null 2>&1; then
   printf 'construction de %s (une seule fois)\n' "$IMAGE" >&2
-  printf 'FROM %s\nRUN rustup component add clippy rustfmt\n' "$BASE" \
+  # mold : linker plus rapide et bien moins gourmand en memoire de pointe que
+  # le ld par defaut. gcc 12 (bookworm) l'utilise via -fuse-ld=mold sans clang.
+  printf 'FROM %s\nRUN apt-get update && apt-get install -y --no-install-recommends mold && rm -rf /var/lib/apt/lists/*\nRUN rustup component add clippy rustfmt\nENV RUSTFLAGS="-C link-arg=-fuse-ld=mold"\n' "$BASE" \
     | "${DOCKER[@]}" build -t "$IMAGE" -
 fi
 
